@@ -119,7 +119,7 @@ button, input { touch-action: manipulation; }
   #youtubePanel.mini { bottom: calc(102px + env(safe-area-inset-bottom)); }
 }
 
-</style></head><body><header><h1>◉ My<strong>Music</strong></h1><input id="search" placeholder="Search songs or artists..." aria-label="Search"><button class="secondary" id="settings">⚙ YouTube settings</button></header><main class="shell"><div class="hero"><h2>Your sound, your space.</h2><p>Find Hindi, Punjabi, Bhojpuri and more. Play full Audius music or official YouTube videos inside MyMusic.</p><button class="btn" id="start">Discover music ▶</button></div><div class="notice"><b>Playback options:</b> YouTube videos can be minimized to a small visible floating player while you browse; the video cannot be hidden completely during YouTube playback. Audius and imported audio play audio-only in the bottom player. Audio tracks automatically continue through the current playable queue.</div><div class="chips" id="tabs"></div><input type="file" id="upload" accept="audio/*" multiple style="display:none"><div id="youtubePanel" aria-live="polite"></div><h2 id="heading">Discover music</h2><div id="result"><div class="empty">Select a music category to discover songs.</div></div></main><footer class="player"><div class="name"><b id="now">Nothing playing</b><small id="who">Choose a playable track</small></div><div class="controls"><button class="icon" id="prev" title="Previous">⏮</button><button id="play" class="btn">▶</button><button class="icon" id="next" title="Next">⏭</button></div><div class="seeker"><small id="pos">0:00</small><input id="seek" type="range" min="0" max="100" value="0" aria-label="Seek"><small id="total">0:00</small></div><label>Vol <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"></label></footer><audio id="audio"></audio><div id="modal"></div><script>
+</style></head><body><header><h1>◉ My<strong>Music</strong></h1><input id="search" placeholder="Search songs or artists..." aria-label="Search"><button class="secondary" id="settings">⚙ YouTube settings</button></header><main class="shell"><div class="hero"><h2>Your sound, your space.</h2><p>Find Hindi, Punjabi, Bhojpuri and more. Play full Audius music or songs from trusted music channels inside MyMusic.</p><button class="btn" id="start">Discover music ▶</button></div><div class="notice"><b>Playback options:</b> YouTube videos can be minimized to a small visible floating player while you browse; the video cannot be hidden completely during YouTube playback. Audius and imported audio play audio-only in the bottom player. Audio tracks automatically continue through the current playable queue.</div><div class="chips" id="tabs"></div><input type="file" id="upload" accept="audio/*" multiple style="display:none"><div id="youtubePanel" aria-live="polite"></div><h2 id="heading">Discover music</h2><div id="result"><div class="empty">Select a music category to discover songs.</div></div></main><footer class="player"><div class="name"><b id="now">Nothing playing</b><small id="who">Choose a playable track</small></div><div class="controls"><button class="icon" id="prev" title="Previous">⏮</button><button id="play" class="btn">▶</button><button class="icon" id="next" title="Next">⏭</button></div><div class="seeker"><small id="pos">0:00</small><input id="seek" type="range" min="0" max="100" value="0" aria-label="Seek"><small id="total">0:00</small></div><label>Vol <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"></label></footer><audio id="audio"></audio><div id="modal"></div><script>
 (()=>{'use strict';const $=s=>document.querySelector(s),escape=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const genres=['Hindi','Punjabi','Bhojpuri','Bollywood','English Pop','Rap','Lo-fi','Romantic','Devotional','Audius Trending','Import audio','Liked songs'];const query={Hindi:'Hindi hit songs',Punjabi:'Punjabi hit songs',Bhojpuri:'Bhojpuri hits',Bollywood:'Bollywood songs','English Pop':'international pop',Rap:'Punjabi rap', 'Lo-fi':'lofi music',Romantic:'romantic Hindi songs',Devotional:'bhajan devotional'};const audio=$('#audio');let key='',remember=false,active=null,queue=[],idx=-1,local=[],view='Hindi',seq=0,displayed=[];const favoritesKey='mymusic-likes-2026';let liked=[];try{liked=JSON.parse(localStorage.getItem(favoritesKey)||'[]')}catch{}try{key=localStorage.getItem('mymusic-youtube-key')||sessionStorage.getItem('mymusic-youtube-key')||'';remember=!!localStorage.getItem('mymusic-youtube-key')}catch{}
 const tracks=new Map();function saveLikes(){localStorage.setItem(favoritesKey,JSON.stringify(liked))}function time(x){if(!isFinite(x))return'0:00';return Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')}function msg(s){$('#result').innerHTML='<div class="empty">'+escape(s)+'</div>'}function modal(html){$('#modal').innerHTML='<div class="overlay"><div class="dialog"><button class="icon" data-close="1" style="float:right">✕</button>'+html+'</div></div>'}function close(){$('#modal').innerHTML=''}function art(t){return t.art?'<img src="'+escape(t.art)+'" alt="" loading="lazy">':'♫'}function register(t){tracks.set(t.id,t);return t}function row(t){return `<div class="row"><button class="icon" data-play="${escape(t.id)}" title="Play">▶</button><div class="cover">${art(t)}</div><div class="songtext"><b>${escape(t.title)}</b><small>${escape(t.artist)} · ${escape(t.source)}</small></div><button class="icon" data-like="${escape(t.id)}" title="Like">${liked.some(l=>l.id===t.id)?'♥':'♡'}</button></div>`}function render(items){displayed=items;if(!items.length){msg('No tracks found. Try another query or genre.');return}$('#result').innerHTML=items.map(row).join('')}function tabs(){ $('#tabs').innerHTML=genres.map(g=>`<button class="chip ${g===view?'selected':''}" data-genre="${escape(g)}">${escape(g)}</button>`).join('')}
 async function aud(path){const r=await fetch('https://api.audius.co/v1/'+path);if(!r.ok)throw Error('Audius unavailable');return (await r.json()).data||[]}function normAudius(x){return register({id:'aud-'+x.id,title:x.title||'Untitled',artist:x.user?.name||'Artist',source:'Audius full song',art:x.artwork?.['150x150']||'',url:'https://api.audius.co/v1/tracks/'+encodeURIComponent(x.id)+'/stream?app_name=MyMusicPersonal'})}async function fetchAud(q){let data=await aud(q?'tracks/search?query='+encodeURIComponent(q)+'&limit=35&app_name=MyMusicPersonal':'tracks/trending?limit=35&app_name=MyMusicPersonal');return data.filter(x=>x.is_streamable!==false).map(normAudius)}
@@ -165,20 +165,65 @@ async function youtube(t){
  const request=++playRequest;
  $('#youtubePanel').classList.remove('mini');
  $('#youtubePanel').innerHTML='<p>Finding the official YouTube video...</p>';
- const params=new URLSearchParams({part:'snippet',q:t.title+' '+t.artist.split(/[&,]/)[0]+' official song',type:'video',videoEmbeddable:'true',maxResults:'6',regionCode:'IN',key});
+ // Curated allowlist: only these established music-label channels can be selected.
+ // Add the exact YouTube channel name of another official music channel here if needed.
+ const trustedMusicChannels = [
+   't-series','sony music india','zee music company','saregama music',
+   'tips official','yrf','venus music','universal music india',
+   'speed records','white hill music','times music','aditya music',
+   'lahari music','think music india','panorama music','ishtar music',
+   'shemaroo music','ultra music','rajshri soul','saga music',
+   'geet mp3','brown town music','desi music factory','jass records',
+   'humble music','warner music india','believe music india','merchant records'
+ ];
+ const normalizeChannel = value => String(value||'').toLowerCase()
+   .replace(/official/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+ const isTrustedMusicChannel = name => {
+   const channel = normalizeChannel(name);
+   return trustedMusicChannels.some(known => {
+     const trusted = normalizeChannel(known);
+     return channel === trusted || channel.startsWith(trusted+' ');
+   });
+ };
+ const params=new URLSearchParams({
+   part:'snippet',
+   q:'"' + t.title + '" "' + t.artist.split(/[&,]/)[0] + '" official song audio',
+   type:'video',
+   videoEmbeddable:'true',
+   videoCategoryId:'10',
+   maxResults:'25',
+   order:'relevance',
+   regionCode:'IN',
+   relevanceLanguage:'en',
+   safeSearch:'strict',
+   key
+ });
  try{
    const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+params);
    const data=await r.json();
    if(request!==playRequest)return;
    if(!r.ok)throw Error(data.error?.message||'YouTube search failed');
-   const hits=(data.items||[]).filter(x=>/^[a-zA-Z0-9_-]{11}$/.test(x.id?.videoId||''));
-   if(!hits.length)throw Error('No embeddable YouTube video found');
-   const wanted=t.title.toLowerCase().replace(/\([^)]*\)/g,'').trim();
-   hits.sort((a,b)=>Number((b.snippet.title||'').toLowerCase().includes(wanted))-Number((a.snippet.title||'').toLowerCase().includes(wanted)));
+   const hits=(data.items||[]).filter(x=>
+     /^[a-zA-Z0-9_-]{11}$/.test(x.id?.videoId||'') &&
+     isTrustedMusicChannel(x.snippet?.channelTitle)
+   );
+   if(!hits.length)throw Error('No matching song was found from the trusted music channels. Try another spelling or add the artist’s official label channel to the trusted list.');
+   const wanted=t.title.toLowerCase().replace(/\\([^)]*\\)/g,'').trim();
+   const artist=t.artist.split(/[&,]/)[0].toLowerCase().trim();
+   const score=item=>{
+     const title=(item.snippet?.title||'').toLowerCase();
+     let value=0;
+     if(wanted && title.includes(wanted))value+=10;
+     if(artist && title.includes(artist))value+=5;
+     if(/official (music video|video|audio)|official audio|lyrical video|audio song/i.test(title))value+=3;
+     if(/explanation|explained|meaning|review|reaction|tutorial|how to|class/i.test(title))value-=30;
+     return value;
+   };
+   hits.sort((a,b)=>score(b)-score(a));
    const h=hits[0];
    audio.pause();
    $('#now').textContent=t.title;$('#who').textContent=t.artist+' · YouTube autoplay queue';
-   $('#youtubePanel').innerHTML=`<div class="paneltop"><div><b>▶ ${escape(t.title)}</b><p>Official YouTube player · ${escape(h.snippet.channelTitle)} · video remains visible</p></div><div class="panelactions"><button class="secondary" id="miniVideo">Minimize</button><button class="secondary" id="stopVideo">✕ Stop</button></div></div><div id="ytFrame"></div>`;
+   $('#youtubePanel').innerHTML=`<div class="paneltop"><div><b>▶ ${escape(t.title)}</b><p>Trusted music channel · ${escape(h.snippet.channelTitle)} · video remains visible</p></div><div class="panelactions"><button class="secondary" id="miniVideo">Minimize</button><button class="secondary" id="stopVideo">✕ Stop</button></div></div><div id="ytFrame"></div>`;
    $('#stopVideo').onclick=()=>{playRequest++;if(ytPlayer){try{ytPlayer.destroy()}catch{}ytPlayer=null}pendingYT=null;$('#youtubePanel').innerHTML='';$('#youtubePanel').classList.remove('mini');queue=[];idx=-1};
    $('#miniVideo').onclick=()=>{$('#youtubePanel').classList.toggle('mini');$('#miniVideo').textContent=$('#youtubePanel').classList.contains('mini')?'Expand':'Minimize'};
    await ensureYTApi();
